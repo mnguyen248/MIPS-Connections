@@ -16,3 +16,7 @@ You can assemble and debug the program using MARS. To view graphical output, use
 You can submit guesses using the Keyboard/Display MMIO Tool.
 
 <img width="822" height="592" alt="Screenshot 2026-11-30 at 9 53 37 PM" src="https://github.com/user-attachments/assets/f96f237d-3bda-469f-889b-d922908113b1" />
+
+GIF Gameplay:
+<img width="1482" height="888" alt="MIPS Game 1" src="https://github.com/user-attachments/assets/4430d217-b5b0-4dad-9c82-14edee619623" />
+
