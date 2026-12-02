@@ -1,0 +1,193 @@
+# Words for the categories
+
+#fruit
+word_apple:   .asciiz "APPLE"
+word_orange:  .asciiz "ORANGE"
+word_banana:  .asciiz "BANANA"
+word_grape:   .asciiz "GRAPE"
+
+#planets
+word_mercury: .asciiz "MERCURY"
+word_venus:   .asciiz "VENUS"
+word_earth:   .asciiz "EARTH"
+word_mars:    .asciiz "MARS"
+
+#programming languages
+word_java:    .asciiz "JAVA"
+word_python:  .asciiz "PYTHON"
+word_cpp:   .asciiz "C++"
+word_ruby:    .asciiz "RUBY"
+
+#musical instruments
+word_piano:   .asciiz "PIANO"
+word_guitar:  .asciiz "GUITAR"
+word_drums:   .asciiz "DRUMS"
+word_flute:   .asciiz "FLUTE"
+
+#wet weather
+word_hail:   .asciiz "HAIL"
+word_rain:  .asciiz "RAIN"
+word_sleet:   .asciiz "SLEET"
+word_snow:   .asciiz "SNOW"
+
+# NBA teams
+word_bucks:   .asciiz "BUCKS"
+word_heat:  .asciiz "HEAT"
+word_jazz:   .asciiz "JAZZ"
+word_nets:   .asciiz "NETS"
+
+#keyboard keys
+word_option:   .asciiz "OPTION"
+word_return:  .asciiz "RETURN"
+word_shift:   .asciiz "SHIFT"
+word_tab:   .asciiz "TAB"
+
+#footwear
+word_boot:   .asciiz "BOOT"
+word_loafer:  .asciiz "LOAFER"
+word_pump:   .asciiz "PUMP"
+word_clog:   .asciiz "CLOG"
+
+#units of length
+word_foot:   .asciiz "FOOT"
+word_inch:  .asciiz "INCH"
+word_mile:   .asciiz "MILE"
+word_yard:   .asciiz "YARD"
+
+#magazines
+word_essence:   .asciiz "ESSENCE"
+word_people:  .asciiz "PEOPLE"
+word_time:   .asciiz "TIME"
+word_us:   .asciiz "US"
+
+#facial features
+word_cheek:   .asciiz "CHEEK"
+word_eye:  .asciiz "EYE"
+word_mouth:   .asciiz "MOUTH"
+word_nose:   .asciiz "NOSE"
+
+#synonyms for eat
+word_chow:   .asciiz "CHOW"
+word_gobble:  .asciiz "GOBBLE"
+word_scarf:   .asciiz "SCARF"
+word_wolf:   .asciiz "WOLF"
+
+#sneaker brands
+word_adidas:   .asciiz "ADIDAS"
+word_nike:  .asciiz "NIKE"
+word_puma:   .asciiz "PUMA"
+word_reebok:   .asciiz "REEBOK"
+
+#cleaning verbs
+word_dust:   .asciiz "DUST"
+word_mop:  .asciiz "MOP"
+word_sweep:   .asciiz "SWEEP"
+word_vacuum:   .asciiz "VACUUM"
+
+#____man superheroes
+word_bat:   .asciiz "BAT"
+word_iron:  .asciiz "IRON"
+word_spider:   .asciiz "SPIDER"
+word_super:   .asciiz "SUPER"
+
+#web browsers
+word_chrome:   .asciiz "CHROME"
+word_edge:  .asciiz "EDGE"
+word_firefox:   .asciiz "FIREFOX"
+word_safari:   .asciiz "SAFARI"
+
+#music genres
+word_funk:   .asciiz "FUNK"
+word_pop:  .asciiz "POP"
+word_punk:   .asciiz "PUNK"
+word_rap:   .asciiz "RAP"
+
+#dog breeds
+word_boxer:   .asciiz "BOXER"
+word_pug:  .asciiz "PUG"
+word_husky:   .asciiz "HUSKY"
+word_poodle:   .asciiz "POODLE"
+
+#traffic signs
+word_detour:   .asciiz "DETOUR"
+word_slow:  .asciiz "SLOW"
+word_stop:   .asciiz "STOP"
+word_yield:   .asciiz "YIELD"
+
+#streaming services
+word_hulu:   .asciiz "HULU"
+word_netflix:  .asciiz "NETFLIX"
+word_peacock:   .asciiz "PEACOCK"
+word_prime:   .asciiz "PRIME"
+
+#condiments
+word_ketchup:   .asciiz "KETCHUP"
+word_mayo:  .asciiz "MAYO"
+word_relish:   .asciiz "RELISH"
+word_tartar:   .asciiz "TARTAR"
+
+#synonyms for sad
+word_blue:   .asciiz "BLUE"
+word_down:  .asciiz "DOWN"
+word_glum:   .asciiz "GLUM"
+word_low:   .asciiz "LOW"
+
+#mattress sizes
+word_full:   .asciiz "FULL"
+word_king:  .asciiz "KING"
+word_queen:   .asciiz "QUEEN"
+word_twin:   .asciiz "TWIN"
+
+#vegetables
+word_beet:  .asciiz "BEET"
+word_carrot:  .asciiz "CARROT"
+word_corn:   .asciiz "CORN"
+word_onion:   .asciiz "ONION"
+
+#insects
+word_ant:   .asciiz "ANT"
+word_beetle:  .asciiz "BEETLE"
+word_mantis:   .asciiz "MANTIS"
+word_termite:   .asciiz "TERMITE"
+
+# U.S. coins
+word_dime:   .asciiz "DIME"
+word_nickel:  .asciiz "NICKEL"
+word_penny:   .asciiz "PENNY"
+word_quarter:   .asciiz "QUARTER"
+
+#things with wings
+word_fairy:   .asciiz "FAIRY"
+word_angel:  .asciiz "ANGEL"
+word_bird:   .asciiz "BIRD"
+word_pegasus:   .asciiz "PEGASUS"
+
+#trig functions
+word_cot:   .asciiz "COT"
+word_sec:  .asciiz "SEC"
+word_sin:   .asciiz "SIN"
+word_tan:   .asciiz "TAN"
+
+#organs
+word_heart:   .asciiz "HEART"
+word_kidney:  .asciiz "KIDNEY"
+word_liver:   .asciiz "LIVER"
+word_lung:   .asciiz "LUNG"
+
+#file extensions
+word_gif:   .asciiz "GIF"
+word_pdf:  .asciiz "PDF"
+word_tiff:   .asciiz "TIFF"
+word_zip:   .asciiz "ZIP"
+
+#seven dwarfs
+word_bashful:   .asciiz "BASHFUL"
+word_doc:  .asciiz "DOC"
+word_grumpy:   .asciiz "GRUMPY"
+word_happy:   .asciiz "HAPPY"
+
+#arithmetic operations
+word_add:   .asciiz "ADD"
+word_div:  .asciiz "DIV"
+word_mult:   .asciiz "MULT"
+word_sub:   .asciiz "SUB"
