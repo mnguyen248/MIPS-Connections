@@ -1,0 +1,1808 @@
+#CONNECTIONS
+
+#WORDLE
+#CONSTANTS
+#framebuffer
+.eqv FRAMEBUFFER_WIDTH 256
+.eqv FRAMEBUFFER_HEIGHT 256
+.eqv FRAMEBUFFER_STRIDE 1024 # (FRAMEBUFFER_WIDTH * 4) in bytes
+.eqv FRAMEBUFFER_STRIDE_SHIFT 10 # 2^10 = FRAMEBUFFER_STRIDE
+.eqv FRAMEBUFFER_SIZE 0x40000 # (FRAMEBUFFER_STRIDE * FRAMEBUFFER_HEIGHT) in bytes
+
+# syscall numbers
+.eqv SYS_PRINT_CHAR 11
+.eqv SYS_EXIT 10
+.eqv SYS_RAND_RANGE 42
+.eqv SYS_RAND_SEED 40
+
+# MMIO
+.eqv KEYBOARD_RX_CONTROL_REG 0xFFFF0000
+.eqv KEYBOARD_RX_DATA_REG 0xFFFF0004
+
+# user interface
+.eqv TILE_SIZE 28
+.eqv TILE_INNER_SIZE 24
+.eqv TILE_GAP 3
+
+.eqv COLOR_WHITE 0x00ffffff
+.eqv COLOR_BLACK 0x00000000
+.eqv COLOR_LIGHT_GRAY 0x00d3d6da
+.eqv COLOR_GRAY 0x00787c7e
+.eqv COLOR_DARK_GRAY 0x00878a8c
+.eqv COLOR_CATEGORY_YELLOW 0x00f9df6d
+.eqv COLOR_CATEGORY_GREEN 0x00a0c35a
+#Monica N - added colors for connections
+.eqv COLOR_CATEGORY_BLUE 0x00b0c4ef
+.eqv COLOR_CATEGORY_PURPLE 0x00ba81c5
+.eqv COLOR_SELECTED 0x0099a0a6
+
+.eqv CONNECTION_WORD_COUNT 16
+.eqv CONNECTION_GROUP_SIZE 4
+.eqv CONNECTION_CATEGORY_COUNT 4
+.eqv TOTAL_CATEGORY_COUNT 32
+.eqv WORDS_PER_CATEGORY 4
+.eqv MAX_MISTAKES 4
+
+# MARK: Data
+.data
+framebuffer: .space FRAMEBUFFER_SIZE
+
+#Kacey Calhoun - connections data
+.align 2
+selected_category_ids:
+.space 16
+connections_game_category_names:
+.space 16
+connections_words:
+.space 64
+connections_categories:
+.space 16
+connections_solved_flags:
+.byte 0:16
+
+#categories are stored in the order they are solved
+connections_solved_order:
+.byte 0:4
+connections_current_match_category:
+.word 0
+connections_selected_flags:
+.byte 0:16
+
+#category names shown after a group is solved
+category_fruits:  .asciiz "FRUITS"
+category_planets:  .asciiz "PLANETS"
+category_languages:  .asciiz "PROGRAMMING LANGUAGES"
+category_instruments:  .asciiz "MUSICAL INSTRUMENTS"
+category_weather:  .asciiz "WET WEATHER"
+category_nbateams:  .asciiz "NBA TEAMS"
+category_keyboardkeys:  .asciiz "KEYBOARD KEYS"
+category_footwear:  .asciiz "FOOTWEAR"
+category_length:  .asciiz "UNITS OF LENGTH"
+category_magazines:  .asciiz "MAGAZINES"
+category_features:  .asciiz "FACIAL FEATURES"
+category_eat:  .asciiz "SYNONYMS FOR EAT"
+category_sneakers:  .asciiz "SNEAKER BRANDS"
+category_cleaning:  .asciiz "CLEANING VERBS"
+category_superheroes:  .asciiz "______MAN SUPERHEROES"
+category_browsers:  .asciiz "WEB BROWSERS"
+category_genres:  .asciiz "MUSIC GENRES"
+category_dogs:  .asciiz "DOG BREEDS"
+category_traffic:  .asciiz "TRAFFIC SIGNS"
+category_streaming:  .asciiz "STREAMING SERVICES"
+category_condiments:  .asciiz "CONDIMENTS"
+category_sad:  .asciiz "SYNONYMS FOR SAD"
+category_mattresses:  .asciiz "MATTRESS SIZES"
+category_veggies:  .asciiz "VEGETABLES"
+category_insects:  .asciiz "INSECTS"
+category_coins:  .asciiz "US COINS"
+category_wings:  .asciiz "THINGS WITH WINGS"
+category_trig:  .asciiz "TRIG FUNCTIONS"
+category_organs:  .asciiz "ORGANS"
+category_files:  .asciiz "FILE EXTENSIONS"
+category_dwarfs:  .asciiz "SEVEN DWARFS"
+category_math:  .asciiz "ARITHMETIC OPERATIONS"
+
+# words for the categories
+#fruit
+word_apple:   .asciiz "APPLE"
+word_orange:  .asciiz "ORANGE"
+word_banana:  .asciiz "BANANA"
+word_grape:   .asciiz "GRAPE"
+#planets
+word_mercury: .asciiz "MERCURY"
+word_venus:   .asciiz "VENUS"
+word_earth:   .asciiz "EARTH"
+word_mars:    .asciiz "MARS"
+#programming languages
+word_java:    .asciiz "JAVA"
+word_python:  .asciiz "PYTHON"
+word_cpp:   .asciiz "C++"
+word_ruby:    .asciiz "RUBY"
+#musical instruments
+word_piano:   .asciiz "PIANO"
+word_guitar:  .asciiz "GUITAR"
+word_drums:   .asciiz "DRUMS"
+word_flute:   .asciiz "FLUTE"
+#wet weather
+word_hail:   .asciiz "HAIL"
+word_rain:  .asciiz "RAIN"
+word_sleet:   .asciiz "SLEET"
+word_snow:   .asciiz "SNOW"
+#nba teams
+word_bucks:   .asciiz "BUCKS"
+word_heat:  .asciiz "HEAT"
+word_jazz:   .asciiz "JAZZ"
+word_nets:   .asciiz "NETS"
+#keyboard keys
+word_option:   .asciiz "OPTION"
+word_return:  .asciiz "RETURN"
+word_shift:   .asciiz "SHIFT"
+word_tab:   .asciiz "TAB"
+#footwear
+word_boot:   .asciiz "BOOT"
+word_loafer:  .asciiz "LOAFER"
+word_pump:   .asciiz "PUMP"
+word_clog:   .asciiz "CLOG"
+#units of length
+word_foot:   .asciiz "FOOT"
+word_inch:  .asciiz "INCH"
+word_mile:   .asciiz "MILE"
+word_yard:   .asciiz "YARD"
+#magazines
+word_essence:   .asciiz "ESSENCE"
+word_people:  .asciiz "PEOPLE"
+word_time:   .asciiz "TIME"
+word_us:   .asciiz "US"
+#facial features
+word_cheek:   .asciiz "CHEEK"
+word_eye:  .asciiz "EYE"
+word_mouth:   .asciiz "MOUTH"
+word_nose:   .asciiz "NOSE"
+#synonyms for eat
+word_chow:   .asciiz "CHOW"
+word_gobble:  .asciiz "GOBBLE"
+word_scarf:   .asciiz "SCARF"
+word_wolf:   .asciiz "WOLF"
+#sneaker brands
+word_adidas:   .asciiz "ADIDAS"
+word_nike:  .asciiz "NIKE"
+word_puma:   .asciiz "PUMA"
+word_reebok:   .asciiz "REEBOK"
+#cleaning verbs
+word_dust:   .asciiz "DUST"
+word_mop:  .asciiz "MOP"
+word_sweep:   .asciiz "SWEEP"
+word_vacuum:   .asciiz "VACUUM"
+#____man superheroes
+word_bat:   .asciiz "BAT"
+word_iron:  .asciiz "IRON"
+word_spider:   .asciiz "SPIDER"
+word_super:   .asciiz "SUPER"
+#web browsers
+word_chrome:   .asciiz "CHROME"
+word_edge:  .asciiz "EDGE"
+word_firefox:   .asciiz "FIREFOX"
+word_safari:   .asciiz "SAFARI"
+#music genres
+word_funk:   .asciiz "FUNK"
+word_pop:  .asciiz "POP"
+word_punk:   .asciiz "PUNK"
+word_rap:   .asciiz "RAP"
+#dog breeds
+word_boxer:   .asciiz "BOXER"
+word_pug:  .asciiz "PUG"
+word_husky:   .asciiz "HUSKY"
+word_poodle:   .asciiz "POODLE"
+#traffic signs
+word_detour:   .asciiz "DETOUR"
+word_slow:  .asciiz "SLOW"
+word_stop:   .asciiz "STOP"
+word_yield:   .asciiz "YIELD"
+#streaming services
+word_hulu:   .asciiz "HULU"
+word_netflix:  .asciiz "NETFLIX"
+word_peacock:   .asciiz "PEACOCK"
+word_prime:   .asciiz "PRIME"
+#condiments
+word_ketchup:   .asciiz "KETCHUP"
+word_mayo:  .asciiz "MAYO"
+word_relish:   .asciiz "RELISH"
+word_tartar:   .asciiz "TARTAR"
+#synonyms for sad
+word_blue:   .asciiz "BLUE"
+word_down:  .asciiz "DOWN"
+word_glum:   .asciiz "GLUM"
+word_low:   .asciiz "LOW"
+#mattress sizes
+word_full:   .asciiz "FULL"
+word_king:  .asciiz "KING"
+word_queen:   .asciiz "QUEEN"
+word_twin:   .asciiz "TWIN"
+#vegetables
+word_beet:  .asciiz "BEET"
+word_carrot:  .asciiz "CARROT"
+word_corn:   .asciiz "CORN"
+word_onion:   .asciiz "ONION"
+#insects
+word_ant:   .asciiz "ANT"
+word_beetle:  .asciiz "BEETLE"
+word_mantis:   .asciiz "MANTIS"
+word_termite:   .asciiz "TERMITE"
+#u.s. coins
+word_dime:   .asciiz "DIME"
+word_nickel:  .asciiz "NICKEL"
+word_penny:   .asciiz "PENNY"
+word_quarter:   .asciiz "QUARTER"
+#things with wings
+word_fairy:   .asciiz "FAIRY"
+word_angel:  .asciiz "ANGEL"
+word_bird:   .asciiz "BIRD"
+word_pegasus:   .asciiz "PEGASUS"
+#trig functions
+word_cot:   .asciiz "COT"
+word_sec:  .asciiz "SEC"
+word_sin:   .asciiz "SIN"
+word_tan:   .asciiz "TAN"
+#organs
+word_heart:   .asciiz "HEART"
+word_kidney:  .asciiz "KIDNEY"
+word_liver:   .asciiz "LIVER"
+word_lung:   .asciiz "LUNG"
+#file extensions
+word_gif:   .asciiz "GIF"
+word_pdf:  .asciiz "PDF"
+word_tiff:   .asciiz "TIFF"
+word_zip:   .asciiz "ZIP"
+#seven dwarfs
+word_bashful:   .asciiz "BASHFUL"
+word_doc:  .asciiz "DOC"
+word_grumpy:   .asciiz "GRUMPY"
+word_happy:   .asciiz "HAPPY"
+#arithmetic operations
+word_add:   .asciiz "ADD"
+word_div:  .asciiz "DIV"
+word_mult:   .asciiz "MULT"
+word_sub:   .asciiz "SUB"
+
+#category pointer table
+.align 2
+all_category_names:
+.word category_fruits
+.word category_planets
+.word category_languages
+.word category_instruments
+.word category_weather
+.word category_nbateams
+.word category_keyboardkeys
+.word category_footwear
+.word category_length
+.word category_magazines
+.word category_features
+.word category_eat
+.word category_sneakers
+.word category_cleaning
+.word category_superheroes
+.word category_browsers
+.word category_genres
+.word category_dogs
+.word category_traffic
+.word category_streaming
+.word category_condiments
+.word category_sad
+.word category_mattresses
+.word category_veggies
+.word category_insects
+.word category_coins
+.word category_wings
+.word category_trig
+.word category_organs
+.word category_files
+.word category_dwarfs
+.word category_math
+
+#word pointer table
+.align 2
+all_category_words:
+# 0 - FRUITS
+.word word_apple, word_orange, word_banana, word_grape
+# 1 - PLANETS
+.word word_mercury, word_venus, word_earth, word_mars
+# 2 - PROGRAMMING LANGUAGES
+.word word_java, word_python, word_cpp, word_ruby
+# 3 - MUSICAL INSTRUMENTS
+.word word_piano, word_guitar, word_drums, word_flute
+# 4 - WET WEATHER
+.word word_hail, word_rain, word_sleet, word_snow
+# 5 - NBA TEAMS
+.word word_bucks, word_heat, word_jazz, word_nets
+# 6 - KEYBOARD KEYS
+.word word_option, word_return, word_shift, word_tab
+# 7 - FOOTWEAR
+.word word_boot, word_loafer, word_pump, word_clog
+# 8 - UNITS OF LENGTH
+.word word_foot, word_inch, word_mile, word_yard
+# 9 - MAGAZINES
+.word word_essence, word_people, word_time, word_us
+# 10 - FACIAL FEATURES
+.word word_cheek, word_eye, word_mouth, word_nose
+# 11 - SYNONYMS FOR EAT
+.word word_chow, word_gobble, word_scarf, word_wolf
+# 12 - SNEAKER BRANDS
+.word word_adidas, word_nike, word_puma, word_reebok
+# 13 - CLEANING VERBS
+.word word_dust, word_mop, word_sweep, word_vacuum
+# 14 - ______MAN SUPERHEROES
+.word word_bat, word_iron, word_spider, word_super
+# 15 - WEB BROWSERS
+.word word_chrome, word_edge, word_firefox, word_safari
+# 16 - MUSIC GENRES
+.word word_funk, word_pop, word_punk, word_rap
+# 17 - DOG BREEDS
+.word word_boxer, word_pug, word_husky, word_poodle
+# 18 - TRAFFIC SIGNS
+.word word_detour, word_slow, word_stop, word_yield
+# 19 - STREAMING SERVICES
+.word word_hulu, word_netflix, word_peacock, word_prime
+# 20 - CONDIMENTS
+.word word_ketchup, word_mayo, word_relish, word_tartar
+# 21 - SYNONYMS FOR SAD
+.word word_blue, word_down, word_glum, word_low
+# 22 - MATTRESS SIZES
+.word word_full, word_king, word_queen, word_twin
+# 23 - VEGETABLES
+.word word_beet, word_carrot, word_corn, word_onion
+# 24 - INSECTS
+.word word_ant, word_beetle, word_mantis, word_termite
+# 25 - US COINS
+.word word_dime, word_nickel, word_penny, word_quarter
+# 26 - THINGS WITH WINGS
+.word word_fairy, word_angel, word_bird, word_pegasus
+# 27 - TRIG FUNCTIONS
+.word word_cot, word_sec, word_sin, word_tan
+# 28 - ORGANS
+.word word_heart, word_kidney, word_liver, word_lung
+# 29 - FILE EXTENSIONS
+.word word_gif, word_pdf, word_tiff, word_zip
+# 30 - SEVEN DWARFS
+.word word_bashful, word_doc, word_grumpy, word_happy
+# 31 - ARITHMETIC OPERATIONS
+.word word_add, word_div, word_mult, word_sub
+
+#connections game state
+connections_cursor_row: .word 0
+connections_cursor_col: .word 0
+connections_selected_count: .word 0
+connections_mistakes: .word 0
+connections_solved_count: .word 0
+connections_game_state: .word 0 # 0 = playing, 1 = won, 2 = lost
+connections_feedback_state: .word 0 # 0 = none, 1 = correct, 2 = incorrect
+
+#Isabell Vu - font size 8x12
+font:
+	char_exclam: .word 0x0000 0x0000 0x3000 0x3000 0x3000 0x3000 0x3000 0x0000 0x3000 0x3000 0x0000 0x0000
+    char_quotedbl: .word 0x0000 0x7800 0x7800 0x7800 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000
+    char_numbersign: .word 0x0000 0x0000 0x7800 0x7800 0xFC00 0x7800 0x7800 0xFC00 0x7800 0x7800 0x0000 0x0000
+    char_dollar: .word 0x0000 0x3000 0x7800 0xFC00 0xF000 0x7800 0x3C00 0xFC00 0x7800 0x3000 0x0000 0x0000
+    char_percent: .word 0x0000 0x0000 0x6800 0xF800 0x7800 0x3000 0x3000 0x7800 0x7C00 0x5800 0x0000 0x0000
+    char_ampersand: .word 0x0000 0x0000 0x7000 0x5800 0x7800 0x7C00 0xDC00 0xC800 0xDC00 0x7C00 0x0000 0x0000
+    char_quotesingle: .word 0x0000 0x3000 0x3000 0x3000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000
+    char_parenleft: .word 0x0000 0x0000 0x3000 0x2000 0x6000 0x6000 0x6000 0x6000 0x3000 0x1000 0x0000 0x0000
+    char_parenright: .word 0x0000 0x0000 0x6000 0x3000 0x1000 0x1000 0x1000 0x3000 0x3000 0x6000 0x0000 0x0000
+    char_asterisk: .word 0x0000 0x0000 0x0000 0xC800 0x7800 0xFC00 0x7000 0xD800 0x0000 0x0000 0x0000 0x0000
+    char_plus: .word 0x0000 0x0000 0x0000 0x3000 0x3000 0xFC00 0x3000 0x3000 0x0000 0x0000 0x0000 0x0000
+    char_comma: .word 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x3000 0x3000 0x3000 0x0000 0x0000
+    char_hyphen: .word 0x0000 0x0000 0x0000 0x0000 0x0000 0xFC00 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000
+    char_period: .word 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x3000 0x3000 0x0000 0x0000
+    char_slash: .word 0x0000 0x0000 0x0800 0x1800 0x1800 0x3000 0x3000 0x6000 0x6000 0x4000 0x0000 0x0000
+    char_zero: .word 0x0000 0x0000 0x7800 0xCC00 0xDC00 0xFC00 0xEC00 0xCC00 0xCC00 0x7800 0x0000 0x0000
+    char_one: .word 0x0000 0x0000 0x3000 0x7000 0x3000 0x3000 0x3000 0x3000 0x3000 0x7800 0x0000 0x0000
+    char_two: .word 0x0000 0x0000 0x7800 0xCC00 0xCC00 0x1800 0x3000 0x6000 0xC000 0xFC00 0x0000 0x0000
+    char_three: .word 0x0000 0x0000 0x7800 0xCC00 0x0C00 0x3800 0x0C00 0x0C00 0xCC00 0x7800 0x0000 0x0000
+    char_four: .word 0x0000 0x0000 0x0C00 0x1C00 0x3C00 0x6C00 0xCC00 0xFC00 0x0C00 0x0C00 0x0000 0x0000
+    char_five: .word 0x0000 0x0000 0xFC00 0xC000 0xC000 0xF800 0x0C00 0x0C00 0xCC00 0x7800 0x0000 0x0000
+    char_six: .word 0x0000 0x0000 0x7800 0xC000 0xC000 0xF800 0xCC00 0xCC00 0xCC00 0x7800 0x0000 0x0000
+    char_seven: .word 0x0000 0x0000 0xFC00 0xCC00 0x0800 0x1800 0x1000 0x3000 0x3000 0x3000 0x0000 0x0000
+    char_eight: .word 0x0000 0x0000 0x7800 0xCC00 0xCC00 0x7800 0xCC00 0xCC00 0xCC00 0x7800 0x0000 0x0000
+    char_nine: .word 0x0000 0x0000 0x7800 0xCC00 0xCC00 0xCC00 0x7C00 0x0C00 0x0C00 0x7800 0x0000 0x0000
+    char_colon: .word 0x0000 0x0000 0x0000 0x0000 0x3000 0x3000 0x0000 0x3000 0x3000 0x0000 0x0000 0x0000
+    char_semicolon: .word 0x0000 0x0000 0x0000 0x0000 0x3000 0x3000 0x0000 0x3000 0x3000 0x3000 0x0000 0x0000
+    char_less: .word 0x0000 0x0000 0x1800 0x3000 0x6000 0xC000 0x6000 0x3000 0x1800 0x0800 0x0000 0x0000
+    char_equal: .word 0x0000 0x0000 0x0000 0x0000 0xFC00 0x0000 0x0000 0xFC00 0x0000 0x0000 0x0000 0x0000
+    char_greater: .word 0x0000 0x0000 0xC000 0x6000 0x3000 0x1800 0x1800 0x3000 0x6000 0xC000 0x0000 0x0000
+    char_question: .word 0x0000 0x0000 0x7800 0xCC00 0xCC00 0x1800 0x3000 0x0000 0x3000 0x3000 0x0000 0x0000
+    char_at: .word 0x0000 0x0000 0xF800 0x9C00 0xBC00 0xAC00 0xAC00 0xBC00 0xC000 0x7C00 0x0000 0x0000
+    char_A: .word 0x0000 0x0000 0x7800 0xCC00 0xCC00 0xCC00 0xFC00 0xCC00 0xCC00 0xCC00 0x0000 0x0000
+    char_B: .word 0x0000 0x0000 0xF800 0xCC00 0xCC00 0xF800 0xCC00 0xCC00 0xCC00 0xF800 0x0000 0x0000
+    char_C: .word 0x0000 0x0000 0x7800 0xCC00 0xC000 0xC000 0xC000 0xCC00 0xCC00 0x7800 0x0000 0x0000
+    char_D: .word 0x0000 0x0000 0xF800 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0xF800 0x0000 0x0000
+    char_E: .word 0x0000 0x0000 0xFC00 0xC000 0xC000 0xF800 0xC000 0xC000 0xC000 0xFC00 0x0000 0x0000
+    char_F: .word 0x0000 0x0000 0xFC00 0xC000 0xC000 0xF800 0xC000 0xC000 0xC000 0xC000 0x0000 0x0000
+    char_G: .word 0x0000 0x0000 0x7800 0xCC00 0xC000 0xDC00 0xCC00 0xCC00 0xCC00 0x7800 0x0000 0x0000
+    char_H: .word 0x0000 0x0000 0xCC00 0xCC00 0xCC00 0xFC00 0xCC00 0xCC00 0xCC00 0xCC00 0x0000 0x0000
+    char_I: .word 0x0000 0x0000 0x7800 0x3000 0x3000 0x3000 0x3000 0x3000 0x3000 0x7800 0x0000 0x0000
+    char_J: .word 0x0000 0x0000 0x1C00 0x0800 0x0800 0x0800 0x0800 0xC800 0xD800 0x7000 0x0000 0x0000
+    char_K: .word 0x0000 0x0000 0xCC00 0xD800 0xF000 0xE000 0xE000 0xF000 0xD800 0xCC00 0x0000 0x0000
+    char_L: .word 0x0000 0x0000 0xC000 0xC000 0xC000 0xC000 0xC000 0xC000 0xC000 0xFC00 0x0000 0x0000
+    char_M: .word 0x0000 0x0000 0x8C00 0xDC00 0xFC00 0xAC00 0x8C00 0x8C00 0x8C00 0x8C00 0x0000 0x0000
+    char_N: .word 0x0000 0x0000 0xCC00 0xCC00 0xEC00 0xFC00 0xDC00 0xCC00 0xCC00 0xCC00 0x0000 0x0000
+    char_O: .word 0x0000 0x0000 0x7800 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0x7800 0x0000 0x0000
+    char_P: .word 0x0000 0x0000 0xF800 0xCC00 0xCC00 0xF800 0xC000 0xC000 0xC000 0xC000 0x0000 0x0000
+    char_Q: .word 0x0000 0x0000 0x7800 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0xFC00 0x7800 0x0C00 0x0000
+    char_R: .word 0x0000 0x0000 0xF800 0xCC00 0xCC00 0xF800 0xE000 0xF000 0xD800 0xCC00 0x0000 0x0000
+    char_S: .word 0x0000 0x0000 0x7800 0xCC00 0xC000 0x7800 0x0C00 0x0C00 0xCC00 0x7800 0x0000 0x0000
+    char_T: .word 0x0000 0x0000 0xFC00 0x3000 0x3000 0x3000 0x3000 0x3000 0x3000 0x3000 0x0000 0x0000
+    char_U: .word 0x0000 0x0000 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0x7800 0x0000 0x0000
+    char_V: .word 0x0000 0x0000 0xCC00 0xCC00 0x4800 0x4800 0x7800 0x7800 0x3000 0x3000 0x0000 0x0000
+    char_W: .word 0x0000 0x0000 0x8C00 0x8C00 0x8C00 0x8C00 0xBC00 0xFC00 0xCC00 0x8400 0x0000 0x0000
+    char_X: .word 0x0000 0x0000 0xCC00 0x4800 0x7800 0x3000 0x7800 0x7800 0xCC00 0xCC00 0x0000 0x0000
+    char_Y: .word 0x0000 0x0000 0xCC00 0x4800 0x7800 0x3000 0x3000 0x3000 0x3000 0x3000 0x0000 0x0000
+    char_Z: .word 0x0000 0x0000 0xFC00 0x0C00 0x1800 0x3000 0x6000 0xC000 0xC000 0xFC00 0x0000 0x0000
+    char_bracketleft: .word 0x0000 0x0000 0x7000 0x6000 0x6000 0x6000 0x6000 0x6000 0x6000 0x7000 0x0000 0x0000
+    char_backslash: .word 0x0000 0x0000 0x4000 0x6000 0x6000 0x3000 0x3000 0x1800 0x1800 0x0800 0x0000 0x0000
+    char_bracketright: .word 0x0000 0x0000 0x7000 0x1000 0x1000 0x1000 0x1000 0x1000 0x1000 0x7000 0x0000 0x0000
+    char_asciicircum: .word 0x0000 0x3000 0x7800 0xCC00 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000
+    char_underscore: .word 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0xFC00 0x0000
+    char_grave: .word 0x6000 0x3000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000
+    char_a: .word 0x0000 0x0000 0x0000 0x0000 0x7800 0x0C00 0x7C00 0xCC00 0xCC00 0x7C00 0x0000 0x0000
+    char_b: .word 0x0000 0x0000 0xC000 0xC000 0xF800 0xCC00 0xCC00 0xCC00 0xCC00 0xF800 0x0000 0x0000
+    char_c: .word 0x0000 0x0000 0x0000 0x0000 0x7800 0xCC00 0xC000 0xC000 0xCC00 0x7800 0x0000 0x0000
+    char_d: .word 0x0000 0x0000 0x0C00 0x0C00 0x7C00 0xCC00 0xCC00 0xCC00 0xCC00 0x7C00 0x0000 0x0000
+    char_e: .word 0x0000 0x0000 0x0000 0x0000 0x7800 0xCC00 0xFC00 0xC000 0xCC00 0x7800 0x0000 0x0000
+    char_f: .word 0x0000 0x0000 0x3C00 0x3000 0x7800 0x3000 0x3000 0x3000 0x3000 0x3000 0x0000 0x0000
+    char_g: .word 0x0000 0x0000 0x0000 0x0000 0x7C00 0xCC00 0xCC00 0xCC00 0xCC00 0x7C00 0x0C00 0x7800
+    char_h: .word 0x0000 0x0000 0xC000 0xC000 0xF800 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0x0000 0x0000
+    char_i: .word 0x0000 0x0000 0x3000 0x3000 0x7000 0x3000 0x3000 0x3000 0x3000 0x7800 0x0000 0x0000
+    char_j: .word 0x0000 0x0000 0x0800 0x0800 0x1800 0x0800 0x0800 0x0800 0x0800 0x4800 0x7800 0x3000
+    char_k: .word 0x0000 0x0000 0x4000 0x4000 0x4C00 0x5800 0x7000 0x7000 0x5800 0x4C00 0x0000 0x0000
+    char_l: .word 0x0000 0x0000 0x7000 0x3000 0x3000 0x3000 0x3000 0x3000 0x3000 0x7800 0x0000 0x0000
+    char_m: .word 0x0000 0x0000 0x0000 0x0000 0xF800 0xFC00 0xFC00 0xFC00 0xFC00 0xFC00 0x0000 0x0000
+    char_n: .word 0x0000 0x0000 0x0000 0x0000 0xF800 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0x0000 0x0000
+    char_o: .word 0x0000 0x0000 0x0000 0x0000 0x7800 0xCC00 0xCC00 0xCC00 0xCC00 0x7800 0x0000 0x0000
+    char_p: .word 0x0000 0x0000 0x0000 0x0000 0xF800 0xCC00 0xCC00 0xCC00 0xCC00 0xF800 0xC000 0xC000
+    char_q: .word 0x0000 0x0000 0x0000 0x0000 0x7C00 0xCC00 0xCC00 0xCC00 0xCC00 0x7C00 0x0C00 0x0C00
+    char_r: .word 0x0000 0x0000 0x0000 0x0000 0xFC00 0xE000 0xC000 0xC000 0xC000 0xC000 0x0000 0x0000
+    char_s: .word 0x0000 0x0000 0x0000 0x0000 0xFC00 0xC000 0xF800 0x0C00 0xCC00 0x7800 0x0000 0x0000
+    char_t: .word 0x0000 0x0000 0x2000 0x2000 0xF800 0x2000 0x2000 0x2000 0x2000 0x3800 0x0000 0x0000
+    char_u: .word 0x0000 0x0000 0x0000 0x0000 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0x7C00 0x0000 0x0000
+    char_v: .word 0x0000 0x0000 0x0000 0x0000 0xCC00 0xCC00 0x7800 0x7800 0x3000 0x3000 0x0000 0x0000
+    char_w: .word 0x0000 0x0000 0x0000 0x0000 0xCC00 0xCC00 0xFC00 0xFC00 0xFC00 0x7800 0x0000 0x0000
+    char_x: .word 0x0000 0x0000 0x0000 0x0000 0xCC00 0x7800 0x3000 0x7800 0xCC00 0xCC00 0x0000 0x0000
+    char_y: .word 0x0000 0x0000 0x0000 0x0000 0xCC00 0xCC00 0xCC00 0xCC00 0xCC00 0x7C00 0x0C00 0x7800
+    char_z: .word 0x0000 0x0000 0x0000 0x0000 0xFC00 0x1800 0x3000 0x6000 0xC000 0xFC00 0x0000 0x0000
+    char_braceleft: .word 0x0000 0x0000 0x3800 0x2000 0x2000 0x6000 0x2000 0x2000 0x3000 0x1800 0x0000 0x0000
+    char_bar: .word 0x0000 0x0000 0x3000 0x3000 0x3000 0x3000 0x3000 0x3000 0x3000 0x3000 0x0000 0x0000
+    char_braceright: .word 0x0000 0x0000 0x6000 0x3000 0x3000 0x3800 0x3000 0x3000 0x3000 0x6000 0x0000 0x0000
+    char_asciitilde: .word 0x0000 0xFC00 0xFC00 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000 0x0000
+
+#WORDLE
+# Maps ASCII codes to character bitmap addresses.
+font_table:
+    .word 0:32 # ASCII C0 control characters
+    .word 0 # Space (draw nothing)
+    .word char_exclam
+    .word char_quotedbl
+    .word char_numbersign
+    .word char_dollar
+    .word char_percent
+    .word char_ampersand
+    .word char_quotesingle
+    .word char_parenleft
+    .word char_parenright
+    .word char_asterisk
+    .word char_plus
+    .word char_comma
+    .word char_hyphen
+    .word char_period
+    .word char_slash
+    .word char_zero
+    .word char_one
+    .word char_two
+    .word char_three
+    .word char_four
+    .word char_five
+    .word char_six
+    .word char_seven
+    .word char_eight
+    .word char_nine
+    .word char_colon
+    .word char_semicolon
+    .word char_less
+    .word char_equal
+    .word char_greater
+    .word char_question
+    .word char_at
+    .word char_A
+    .word char_B
+    .word char_C
+    .word char_D
+    .word char_E
+    .word char_F
+    .word char_G
+    .word char_H
+    .word char_I
+    .word char_J
+    .word char_K
+    .word char_L
+    .word char_M
+    .word char_N
+    .word char_O
+    .word char_P
+    .word char_Q
+    .word char_R
+    .word char_S
+    .word char_T
+    .word char_U
+    .word char_V
+    .word char_W
+    .word char_X
+    .word char_Y
+    .word char_Z
+    .word char_bracketleft
+    .word char_backslash
+    .word char_bracketright
+    .word char_asciicircum
+    .word char_underscore
+    .word char_grave
+    .word char_a
+    .word char_b
+    .word char_c
+    .word char_d
+    .word char_e
+    .word char_f
+    .word char_g
+    .word char_h
+    .word char_i
+    .word char_j
+    .word char_k
+    .word char_l
+    .word char_m
+    .word char_n
+    .word char_o
+    .word char_p
+    .word char_q
+    .word char_r
+    .word char_s
+    .word char_t
+    .word char_u
+    .word char_v
+    .word char_w
+    .word char_x
+    .word char_y
+    .word char_z
+    .word char_braceleft
+    .word char_bar
+    .word char_braceright
+    .word char_asciitilde
+    .word 0 # DEL (draw nothing)
+
+#Isabell Vu - display interface
+str_connections_title: .asciiz "CONNECTIONS"
+str_connections_controls: .asciiz "WASD: MOVE 	   ENTER: SELECT"
+# Emily Garza - Updated controls
+str_connections_controls2: .asciiz "SPACE:SUBMIT R:RESTART C:CLEAR"
+str_connections_mistakes: .asciiz "MISTAKES:"
+str_connections_solved: .asciiz "GROUPS SOLVED:"
+str_connections_win: .asciiz "YOU WIN! PRESS R TO PLAY AGAIN"
+str_connections_lose: .asciiz "GAME OVER - PRESS R TO TRY AGAIN"
+str_connections_need_four: .asciiz "SELECT FOUR WORDS"
+str_connections_correct: .asciiz "GROUP FOUND!"
+str_connections_wrong: .asciiz "NOT A MATCH"
+
+.text
+j main
+connections_select_categories:
+    addiu $sp, $sp, -24
+    sw    $ra, 20($sp)
+    sw    $s0, 16($sp)
+    sw    $s1, 12($sp)
+    sw    $s2, 8($sp)
+    sw    $s3, 4($sp)
+    sw    $s4, 0($sp)
+
+    la    $s0, selected_category_ids
+    li    $s1, 0
+
+select_random_loop:
+    li    $t0, CONNECTION_CATEGORY_COUNT
+    beq   $s1, $t0, select_random_done
+
+    li    $v0, 42
+    li    $a0, 0
+    li    $a1, TOTAL_CATEGORY_COUNT
+    syscall
+    move  $s2, $a0
+    li $s3, 0
+
+check_random_duplicate:
+    beq   $s3, $s1, save_random_category
+
+    sll   $t0, $s3, 2
+    addu  $t0, $s0, $t0
+    lw    $t1, 0($t0)
+    beq   $t1, $s2, select_random_loop
+
+    addiu $s3, $s3, 1
+    j     check_random_duplicate
+
+save_random_category:
+    sll   $t0, $s1, 2
+    addu  $t0, $s0, $t0
+    sw    $s2, 0($t0)
+
+    addiu $s1, $s1, 1
+    j     select_random_loop
+
+select_random_done:
+    lw    $s4, 0($sp)
+    lw    $s3, 4($sp)
+    lw    $s2, 8($sp)
+    lw    $s1, 12($sp)
+    lw    $s0, 16($sp)
+    lw    $ra, 20($sp)
+    addiu $sp, $sp, 24
+    jr    $ra
+
+connections_generate_puzzle:
+    addiu $sp, $sp, -24
+    sw    $ra, 20($sp)
+    sw    $s0, 16($sp)
+    sw    $s1, 12($sp)
+    sw    $s2, 8($sp)
+    sw    $s3, 4($sp)
+    sw    $s4, 0($sp)
+
+    jal   connections_select_categories
+
+    li    $s0, 0
+    li    $s1, 0
+
+generate_category_loop:
+    li    $t0, CONNECTION_CATEGORY_COUNT
+    beq   $s0, $t0, generate_puzzle_done
+
+    sll   $t0, $s0, 2
+    la    $t1, selected_category_ids
+    addu  $t1, $t1, $t0
+    lw    $s2, 0($t1)
+
+    sll   $t0, $s2, 2
+    la    $t1, all_category_names
+    addu  $t1, $t1, $t0
+    lw    $t2, 0($t1)
+
+    sll   $t0, $s0, 2
+    la    $t1, connections_game_category_names
+    addu  $t1, $t1, $t0
+    sw    $t2, 0($t1)
+
+    sll   $t0, $s2, 4
+    la    $s3, all_category_words
+    addu  $s3, $s3, $t0
+
+    li    $s4, 0
+
+generate_word_loop:
+    li    $t0, WORDS_PER_CATEGORY
+    beq   $s4, $t0, generate_next_category
+
+    sll   $t0, $s4, 2
+    addu  $t1, $s3, $t0
+    lw    $t2, 0($t1)
+
+    sll   $t0, $s1, 2
+    la    $t1, connections_words
+    addu  $t1, $t1, $t0
+    sw    $t2, 0($t1)
+
+    la    $t1, connections_categories
+    addu  $t1, $t1, $s1
+    sb    $s0, 0($t1)
+
+    addiu $s1, $s1, 1
+    addiu $s4, $s4, 1
+    j     generate_word_loop
+
+generate_next_category:
+    addiu $s0, $s0, 1
+    j     generate_category_loop
+
+generate_puzzle_done:
+    jal   connections_shuffle_words
+
+    lw    $s4, 0($sp)
+    lw    $s3, 4($sp)
+    lw    $s2, 8($sp)
+    lw    $s1, 12($sp)
+    lw    $s0, 16($sp)
+    lw    $ra, 20($sp)
+    addiu $sp, $sp, 24
+    jr    $ra
+
+connections_shuffle_words:
+    addiu $sp, $sp, -24
+    sw    $ra, 20($sp)
+    sw    $s0, 16($sp)
+    sw    $s1, 12($sp)
+    sw    $s2, 8($sp)
+    sw    $s3, 4($sp)
+    sw    $s4, 0($sp)
+
+    li    $s0, CONNECTION_WORD_COUNT
+    addiu $s0, $s0, -1
+
+shuffle_loop:
+    blez  $s0, shuffle_done
+    li    $v0, 42
+    li    $a0, 0
+    addiu $a1, $s0, 1
+    syscall
+    move  $s1, $a0
+
+    sll   $t0, $s0, 2
+    la    $s2, connections_words
+    addu  $s2, $s2, $t0
+
+    sll   $t0, $s1, 2
+    la    $s3, connections_words
+    addu  $s3, $s3, $t0
+
+    lw    $s4, 0($s2)
+    lw    $t0, 0($s3)
+    sw    $t0, 0($s2)
+    sw    $s4, 0($s3)
+
+    la    $s2, connections_categories
+    addu  $s2, $s2, $s0
+
+    la    $s3, connections_categories
+    addu  $s3, $s3, $s1
+
+    lbu   $s4, 0($s2)
+    lbu   $t0, 0($s3)
+    sb    $t0, 0($s2)
+    sb    $s4, 0($s3)
+
+    addiu $s0, $s0, -1
+    j     shuffle_loop
+
+shuffle_done:
+    lw    $s4, 0($sp)
+    lw    $s3, 4($sp)
+    lw    $s2, 8($sp)
+    lw    $s1, 12($sp)
+    lw    $s0, 16($sp)
+    lw    $ra, 20($sp)
+    addiu $sp, $sp, 24
+    jr    $ra
+
+.globl main
+main:
+    jal connections_reset_game
+    jal connections_generate_puzzle
+    jal connections_clear_framebuffer
+    jal connections_draw_screen
+
+connections_main_loop:
+    jal keyboard_poll_input
+
+    #A completed game only accepts R to restart the game
+    lw $t0, connections_game_state
+    beqz $t0, connections_handle_playing_key
+    li $t1, 'r'
+    beq $v0, $t1, connections_restart
+    li $t1, 'R'
+    beq $v0, $t1, connections_restart
+    j connections_main_loop
+
+connections_handle_playing_key:
+    # WASD cursor movement
+    li $t0, 'w'
+    beq $v0, $t0, connections_move_up
+    li $t0, 'W'
+    beq $v0, $t0, connections_move_up
+    li $t0, 's'
+    beq $v0, $t0, connections_move_down
+    li $t0, 'S'
+    beq $v0, $t0, connections_move_down
+    li $t0, 'a'
+    beq $v0, $t0, connections_move_left
+    li $t0, 'A'
+    beq $v0, $t0, connections_move_left
+    li $t0, 'd'
+    beq $v0, $t0, connections_move_right
+    li $t0, 'D'
+    beq $v0, $t0, connections_move_right
+
+    #Enter toggles the current word
+    li $t0, 10
+    beq $v0, $t0, connections_toggle_selection
+    li $t0, 13
+    beq $v0, $t0, connections_toggle_selection
+    #Space submits four selected words
+    li $t0, 32
+    beq $v0, $t0, connections_submit_selection
+    # Emily Garza - Clear selected words
+    li $t0, 'c'
+    beq $v0, $t0, connections_deselect_all
+    li $t0, 'C'
+    beq $v0, $t0, connections_deselect_all
+    #R resets current puzzle
+    li $t0, 'r'
+    beq $v0, $t0, connections_restart
+    li $t0, 'R'
+    beq $v0, $t0, connections_restart
+    j connections_redraw_after_key
+
+connections_move_up:
+    lw $t0, connections_cursor_row
+    beqz $t0, connections_redraw_after_key
+    addiu $t0, $t0, -1
+    sw $t0, connections_cursor_row
+    j connections_redraw_after_key
+
+connections_move_down:
+    #Only move down if a word exists in that packed grid position
+    lw $t0, connections_cursor_row
+    addiu $t0, $t0, 1
+    lw $t1, connections_cursor_col
+    sll $t2, $t0, 2
+    addu $t2, $t2, $t1
+    jal connections_count_unsolved
+    slt $t3, $t2, $v0
+    beqz $t3, connections_redraw_after_key
+    sw $t0, connections_cursor_row
+    j connections_redraw_after_key
+
+connections_move_left:
+    lw $t0, connections_cursor_col
+    beqz $t0, connections_redraw_after_key
+    addiu $t0, $t0, -1
+    sw $t0, connections_cursor_col
+    j connections_redraw_after_key
+
+connections_move_right:
+    lw $t0, connections_cursor_col
+    li $t1, 3
+    beq $t0, $t1, connections_redraw_after_key
+    addiu $t0, $t0, 1
+    lw $t1, connections_cursor_row
+    sll $t2, $t1, 2
+    addu $t2, $t2, $t0
+    jal connections_count_unsolved
+    slt $t3, $t2, $v0
+    beqz $t3, connections_redraw_after_key
+    sw $t0, connections_cursor_col
+    j connections_redraw_after_key
+
+connections_toggle_selection:
+    jal connections_get_cursor_word
+    bltz $v0, connections_redraw_after_key
+    move $t0, $v0
+
+    la $t1, connections_solved_flags
+    addu $t1, $t1, $t0
+    lbu $t2, 0($t1)
+    bnez $t2, connections_redraw_after_key
+
+    la $t1, connections_selected_flags
+    addu $t1, $t1, $t0
+    lbu $t2, 0($t1)
+    beqz $t2, connections_select_word
+
+    #Deselect an already selected word
+    sb $zero, 0($t1)
+    lw $t2, connections_selected_count
+    addiu $t2, $t2, -1
+    sw $t2, connections_selected_count
+    j connections_redraw_after_key
+
+connections_select_word:
+    #Four word limit
+    lw $t2, connections_selected_count
+    li $t3, 4
+    beq $t2, $t3, connections_redraw_after_key
+    li $t2, 1
+    sb $t2, 0($t1)
+    lw $t2, connections_selected_count
+    addiu $t2, $t2, 1
+    sw $t2, connections_selected_count
+    j connections_redraw_after_key
+
+connections_submit_selection:
+    lw $t0, connections_selected_count
+    li $t1, 4
+    bne $t0, $t1, connections_redraw_after_key
+
+    #Find the category of the first selected word, the rest of the four selected words must have this same category
+    la $t0, connections_selected_flags
+    la $t1, connections_categories
+    li $t2, 0
+    li $t3, -1                 #-1 means not set
+    li $t4, 0                  #selected words encountered
+
+connections_check_group_loop:
+    li $t5, CONNECTION_WORD_COUNT
+    beq $t2, $t5, connections_group_checked
+    addu $t6, $t0, $t2
+    lbu $t7, 0($t6)
+    beqz $t7, connections_check_next_word
+
+    addu $t6, $t1, $t2
+    lbu $t7, 0($t6)
+    bltz $t3, connections_set_expected_category
+    bne $t7, $t3, connections_group_wrong
+    j connections_count_selected_word
+
+connections_set_expected_category:
+    move $t3, $t7
+
+connections_count_selected_word:
+    addiu $t4, $t4, 1
+
+connections_check_next_word:
+    addiu $t2, $t2, 1
+    j connections_check_group_loop
+
+connections_group_checked:
+    li $t0, 4
+    bne $t4, $t0, connections_group_wrong
+    sw $t3, connections_current_match_category
+
+    # Can't select an already correct word
+    lw $t0, connections_solved_count
+    la $t1, connections_solved_order
+    li $t2, 0
+
+connections_check_previous_categories:
+    beq $t2, $t0, connections_new_correct_category
+    addu $t5, $t1, $t2
+    lbu $t6, 0($t5)
+    beq $t6, $t3, connections_group_wrong
+    addiu $t2, $t2, 1
+    j connections_check_previous_categories
+
+connections_new_correct_category:
+    # Keep every word in its original scattered position during play.
+    # Record only that this category has been found.
+    addu $t1, $t1, $t0
+    sb $t3, 0($t1)
+    addiu $t0, $t0, 1
+    sw $t0, connections_solved_count
+    li $t1, 1
+    sw $t1, connections_feedback_state
+
+    jal connections_sound_correct
+
+    la $t0, connections_categories
+    la $t1, connections_solved_flags
+    lw $t2, connections_current_match_category
+    li $t3, 0
+
+connections_mark_solved_loop:
+    li $t4, CONNECTION_WORD_COUNT
+    beq $t3, $t4, connections_mark_solved_done
+    addu $t5, $t0, $t3
+    lbu $t6, 0($t5)
+    bne $t6, $t2, connections_mark_solved_next
+    addu $t5, $t1, $t3
+    li $t6, 1
+    sb $t6, 0($t5)
+
+connections_mark_solved_next:
+    addiu $t3, $t3, 1
+    j connections_mark_solved_loop
+
+connections_mark_solved_done:
+    jal connections_clear_selection
+    lw $t0, connections_solved_count
+    li $t1, CONNECTION_CATEGORY_COUNT
+    bne $t0, $t1, connections_redraw_after_key
+    li $t1, 1
+    sw $t1, connections_game_state
+    jal connections_sound_victory #Monica N
+    jal connections_prepare_final_answers
+    j connections_redraw_after_key
+
+connections_group_wrong:
+    li $t1, 2
+    sw $t1, connections_feedback_state
+
+    jal connections_sound_wrong #Monica N
+    lw $t0, connections_mistakes
+    addiu $t0, $t0, 1
+    sw $t0, connections_mistakes
+    jal connections_clear_selection
+    lw $t0, connections_mistakes  # reload: clear_selection uses temporary registers
+    li $t1, MAX_MISTAKES
+    blt $t0, $t1, connections_redraw_after_key
+    li $t1, 2
+    sw $t1, connections_game_state
+    jal connections_sound_loss #Monica N
+    jal connections_prepare_final_answers
+
+    j connections_redraw_after_key
+
+    # Emily Garza - Deselect all selected words
+connections_deselect_all:
+    jal connections_clear_selection
+    j connections_redraw_after_key
+
+connections_restart:
+    jal connections_reset_game
+    jal connections_generate_puzzle
+    jal connections_clear_framebuffer
+    j connections_redraw_after_key
+
+connections_redraw_after_key:
+    jal connections_draw_screen
+    j connections_main_loop
+
+# Count how many original word entries have not yet been solved.
+# Returns the count in $v0.
+
+connections_count_unsolved:
+    li $v0, CONNECTION_WORD_COUNT
+    jr $ra
+
+# Map from the unsolved-grid position to its original word index
+# Returns original index in $v0, or -1 if the position is empty.
+
+connections_get_cursor_word:
+    lw $t0, connections_cursor_row
+    sll $t0, $t0, 2
+    lw $t1, connections_cursor_col
+    addu $v0, $t0, $t1
+    jr $ra
+
+# At the end, show all four answer groups in their canonical category order.
+
+connections_prepare_final_answers:
+    la $t0, connections_solved_order
+    li $t1, 0
+
+connections_prepare_final_loop:
+    li $t2, CONNECTION_CATEGORY_COUNT
+    beq $t1, $t2, connections_prepare_final_done
+    sb $t1, 0($t0)
+    addiu $t0, $t0, 1
+    addiu $t1, $t1, 1
+    j connections_prepare_final_loop
+
+connections_prepare_final_done:
+    li $t0, CONNECTION_CATEGORY_COUNT
+    sw $t0, connections_solved_count
+    jr $ra
+
+connections_reset_game:
+    sw $zero, connections_cursor_row
+    sw $zero, connections_cursor_col
+    sw $zero, connections_selected_count
+    sw $zero, connections_mistakes
+    sw $zero, connections_solved_count
+    sw $zero, connections_game_state
+    sw $zero, connections_feedback_state
+
+    la $t0, connections_solved_flags
+    la $t1, connections_selected_flags
+    la $t3, connections_solved_order
+    li $t4, CONNECTION_CATEGORY_COUNT
+
+connections_reset_order_loop:
+    beqz $t4, connections_reset_order_done
+    sb $zero, 0($t3)
+    addiu $t3, $t3, 1
+    addiu $t4, $t4, -1
+    j connections_reset_order_loop
+
+connections_reset_order_done:
+    li $t2, CONNECTION_WORD_COUNT
+
+connections_reset_loop:
+    beqz $t2, connections_reset_done
+    sb $zero, 0($t0)
+    sb $zero, 0($t1)
+    addiu $t0, $t0, 1
+    addiu $t1, $t1, 1
+    addiu $t2, $t2, -1
+    j connections_reset_loop
+
+connections_reset_done:
+    jr $ra
+
+#Monica N
+#all of the sound effects
+connections_sound_correct:
+    li $v0, 31
+    li $a0, 76
+    li $a1, 120
+    li $a2, 10
+    li $a3, 100
+    syscall
+
+    li $v0, 31
+    li $a0, 84
+    li $a1, 150
+    li $a2, 10
+    li $a3, 100
+    syscall
+
+    jr $ra
+
+connections_sound_wrong:
+    li $v0, 31
+    li $a0, 48
+    li $a1, 220
+    li $a2, 40
+    li $a3, 100
+    syscall
+
+    jr $ra
+connections_sound_victory:
+    li $v0, 31
+    li $a0, 76
+    li $a1, 120
+    li $a2, 10
+    li $a3, 100
+    syscall
+
+    li $v0, 31
+    li $a0, 84
+    li $a1, 120
+    li $a2, 10
+    li $a3, 100
+    syscall
+
+    li $v0, 31
+    li $a0, 91
+    li $a1, 250
+    li $a2, 10
+    li $a3, 100
+    syscall
+
+    jr $ra
+
+connections_sound_loss:
+    li $v0, 31
+    li $a0, 48
+    li $a1, 180
+    li $a2, 40
+    li $a3, 100
+    syscall
+
+    li $v0, 31
+    li $a0, 43
+    li $a1, 300
+    li $a2, 40
+    li $a3, 100
+    syscall
+
+    jr $ra
+
+# Clear only the current selection; solved flags remain intact.
+connections_clear_selection:
+    la $t0, connections_selected_flags
+    li $t1, CONNECTION_WORD_COUNT
+
+connections_clear_loop:
+    beqz $t1, connections_clear_done
+    sb $zero, 0($t0)
+    addiu $t0, $t0, 1
+    addiu $t1, $t1, -1
+    j connections_clear_loop
+
+connections_clear_done:
+    sw $zero, connections_selected_count
+	jr $ra
+
+#Isabell Vu#
+connections_draw_screen:
+    addiu $sp, $sp, -4
+    sw $ra, 0($sp)
+
+    la $a0, str_connections_title				#draw title
+    li $a1, 80
+    li $a2, 8
+    li $a3, COLOR_BLACK
+    jal gfx_draw_string
+
+    #board
+    jal connections_draw_board
+
+    #clear framebuffer before redrawing with user input
+    move $a0, $zero
+    li $a1, 164
+    li $a2, FRAMEBUFFER_WIDTH
+    li $a3, 18
+    addiu $sp, $sp, -20
+    li $t0, COLOR_WHITE
+    sw $t0, 16($sp)
+    jal gfx_draw_rect
+    addiu $sp, $sp, 20
+
+    #user feedback (correct or incorrect)
+    lw $t0, connections_feedback_state
+    li $t1, 1
+    beq $t0, $t1, connections_draw_correct_feedback
+    li $t1, 2
+    beq $t0, $t1, connections_draw_wrong_feedback
+    j connections_draw_controls
+
+#clear framebuffer to only redraw the rectangles
+connections_clear_framebuffer:
+	addiu $sp, $sp, -4
+	sw $ra, 0($sp)
+
+    move $a0, $zero
+    move $a1, $zero
+    li $a2, FRAMEBUFFER_WIDTH
+    li $a3, FRAMEBUFFER_HEIGHT
+
+    addiu $sp, $sp, -20
+    li $t0, COLOR_WHITE
+    sw $t0, 16($sp)
+    jal gfx_draw_rect
+    addiu $sp, $sp, 20
+
+    lw $ra, 0($sp)
+    addiu $sp, $sp, 4
+    jr $ra
+
+connections_draw_correct_feedback:					#draw GROUP FOUND!
+    la $a0, str_connections_correct
+    li $a1, 80
+    li $a2, 168
+    li $a3, COLOR_CATEGORY_GREEN
+    jal gfx_draw_string
+    j connections_draw_controls
+
+connections_draw_wrong_feedback:						#draw NOT A MATCH
+    la $a0, str_connections_wrong
+    li $a1, 80
+    li $a2, 168
+    li $a3, COLOR_CATEGORY_PURPLE
+    jal gfx_draw_string
+
+connections_draw_controls:
+    la $a0, str_connections_controls						#draw WASD: MOVE
+    li $a1, 8
+    li $a2, 182
+    li $a3, COLOR_BLACK
+    jal gfx_draw_string
+
+    la $a0, str_connections_controls2				#draw SPACE: SUBMIT
+    li $a1, 8
+    li $a2, 200
+    li $a3, COLOR_BLACK
+    jal gfx_draw_string
+
+    la $a0, str_connections_mistakes					#draw MISTAKES:
+    li $a1, 8
+    li $a2, 218
+    li $a3, COLOR_BLACK
+    jal gfx_draw_string
+
+    # draw mistakes count
+    	#clear old count number
+    li $a0, 90        #x coord
+    li $a1, 218      #y coord
+    li $a2, 8         #width
+    li $a3, 12       #height
+    addiu $sp, $sp, -20
+    li $t0, COLOR_WHITE
+    sw $t0, 16($sp)
+    jal gfx_draw_rect
+    addiu $sp, $sp, 20
+
+    lw $t0, connections_mistakes
+    addiu $a0, $t0, 48
+    li $a1, 90
+    li $a2, 218
+    li $a3, COLOR_BLACK
+    jal gfx_draw_char
+
+    la $a0, str_connections_solved					#draw GROUPS SOLVED:
+    li $a1, 128
+    li $a2, 218
+    li $a3, COLOR_BLACK
+    jal gfx_draw_string
+
+	#draw groups solved count
+    li $a0, 245
+    li $a1, 216
+    li $a2, 8
+    li $a3, 12
+    addiu $sp, $sp, -20
+    li $t0, COLOR_WHITE
+    sw $t0, 16($sp)
+    jal gfx_draw_rect
+    addiu $sp, $sp, 20
+
+    lw $t0, connections_solved_count
+    addiu $a0, $t0, 48
+    li $a1, 245
+    li $a2, 218
+    li $a3, COLOR_BLACK
+    jal gfx_draw_char
+
+    #game end message
+    lw $t0, connections_game_state
+    beq $t0, 1, connections_draw_win_message
+    beq $t0, 2, connections_draw_lose_message
+    j connections_draw_screen_done
+
+connections_draw_win_message:
+    la $a0, str_connections_win
+    li $a1, 4
+    li $a2, 234
+    li $a3, COLOR_CATEGORY_GREEN
+    jal gfx_draw_string
+    j connections_draw_screen_done
+
+connections_draw_lose_message:
+    la $a0, str_connections_lose
+    li $a1, 4
+    li $a2, 234
+    li $a3, COLOR_CATEGORY_PURPLE
+    jal gfx_draw_string
+
+connections_draw_screen_done:
+    lw $ra, 0($sp)
+    addiu $sp, $sp, 4
+    jr $ra
+
+# INPUT
+# Spins the CPU until keyboard input is available, returning the key input by the user.
+
+keyboard_poll_input:
+    # Spin until ready bit is set
+    lw $t0, KEYBOARD_RX_CONTROL_REG
+    andi $t0, $t0, 0x1 # mask upper 31 bits
+    beqz $t0, keyboard_poll_input # check READY bit
+
+    keyboard_read_data:
+        # Return user input
+        lbu $v0, KEYBOARD_RX_DATA_REG
+        jr $ra
+
+# GRAPHICS
+# Draws a filled rectangle at (x, y) with given width, height, and color.
+# Arguments:
+#   $a0: x (in pixels)
+#   $a1: y (in pixels)
+#   $a2: width (in pixels)
+#   $a3: height (in pixels)
+#   color is passed on the stack at 16($sp)
+# Usage:
+#   gfx_draw_rect(x, y, width, height, color)
+gfx_draw_rect:
+    beq $a2, $zero, rect_rtn # zero width â nothing to draw
+    beq $a3, $zero, rect_rtn # zero height â nothing to draw
+
+    lw $t0, 16($sp) # load color argument from the stack
+
+    la $t1, framebuffer  # base addr of framebuffer
+
+    # Compute x2 = x + width
+    add $t5, $a0, $a2
+
+    # Compute y2 = y + height
+    add $t6, $a1, $a3
+
+    # Convert x, x2 into byte offsets: x * 4
+    sll $a0, $a0, 2 # x1_scaled
+    sll $t5, $t5, 2 # x2_scaled
+
+    # Convert y, y2 into byte offsets: y * (512 * 4) = y << 11
+    sll $a1, $a1, FRAMEBUFFER_STRIDE_SHIFT # y1_scaled
+    sll $t6, $t6, FRAMEBUFFER_STRIDE_SHIFT # y2_scaled
+
+    # Compute starting ($a1) and ending ($t6) addresses
+    addu $t2, $t1, $a1 # base + y1_scaled
+    addu $a1, $t2, $a0 # first row, left pixel
+
+    addu $t6, $t6, $t1 # base + y2_scaled
+    addu $t6, $t6, $a0 # last row, left pixel of last row
+
+    addu $t2, $t2, $t5 # first row, right pixel end
+
+    # Draw the thing
+    y_loop:
+        move $t3, $a1 # t3 = pointer to left pixel of current row
+
+        x_loop:
+            sw $t0, ($t3) # write color to framebuffer
+            addiu $t3, $t3, 4 # next pixel
+            bne $t3, $t2, x_loop
+
+        addiu $a1, $a1, FRAMEBUFFER_STRIDE # Move downward one row (left edge)
+        addiu $t2, $t2, FRAMEBUFFER_STRIDE # Move downward one row (right edge)
+        bne $a1, $t6, y_loop # next column
+
+    rect_rtn:
+        jr $ra
+
+# Draws a monospaced character bitmap at (x, y) with the given color.
+# Arguments:
+#   $a0: character (ASCII)
+#   $a1: x (in pixels)
+#   $a2: y (in pixels)
+#   $a3: color (in 0x00RRGGBB format)
+# Usage:
+#   gfx_draw_char(character, x, y, color)
+gfx_draw_char:
+    sll $a0, $a0, 2 # offset on the font table in bytes
+
+    la $t0, framebuffer # base addr of framebuffer
+
+    # Load character bitmap address from font table into $t1
+    la $t1, font_table # base address of font table
+    add $t1, $t1, $a0 # address of font entry
+    lw $t1, ($t1) # address of character bitmap
+
+    beqz $t1, char_rtn # if character is not in the font table, don't draw it.
+
+    # Convert x and y into byte offsets: x * 4, y * FRAMEBUFFER_STRIDE
+    sll $a1, $a1, 2 # x_scaled
+    sll $a2, $a2, FRAMEBUFFER_STRIDE_SHIFT # y_scaled
+
+    # Compute starting address for the current row ($a2).
+    addu $a2, $a2, $t0 # base + y_scaled
+    addu $a2, $a2, $a1 # + x_scaled
+
+    li $t2, 12 # remaining rows 								######## 12 rows #########
+
+    row_loop:
+        beq $t2, $zero, char_rtn
+
+        # Load one 16-bit row bitmap
+        lhu $t3, ($t1) # bitmap mask for this row
+        addiu $t1, $t1, 4 # next bitmap row
+        li $t5, 8 # remaining pixels on row
+
+        move $t4, $a2 # t4 = write pointer for this row
+
+        bit_loop:
+            beqz $t5, next_row
+
+            # Extract MSB (bit 15). If set â draw pixel
+            andi $t6, $t3, 0x8000
+            beq $t6, $zero, next_bit # doesn't draw pixel if bit is not set
+
+            sw $a3, ($t4) # draw color
+
+        next_bit:
+            # Advance bitmap and framebuffer
+            sll $t3, $t3, 1 # next bit to MSB
+            addiu $t4, $t4, 4 # advance to next pixel
+
+            addiu $t5, $t5, -1 # remaining_pixels -= 1
+            b bit_loop
+
+        next_row:
+            addiu $t2, $t2, -1 # remaining_rows -= 1
+            addu $a2, $a2, FRAMEBUFFER_STRIDE
+
+            b row_loop
+
+    char_rtn:
+        jr $ra
+
+# Draws a null-terminated ASCII-encoded string of text to the given coordinate with the specified color.
+# Arguments:
+#   $a0: pointer to string
+#   $a1: x
+#   $a2: y
+#   $a3: color
+# Usage:
+#   gfx_draw_string(string_ptr, x, y, color)
+gfx_draw_string:
+    str_loop:
+        lbu $t0, ($a0) # load character from string pointer
+        beqz $t0, str_rtn # stop once we hit a null terminator
+
+        # Save arguments and ra
+        addiu $sp, $sp, -20
+        sw $ra, 16($sp)
+        sw $a3, 12($sp)
+        sw $a2, 8($sp)
+        sw $a1, 4($sp)
+        sw $a0, 0($sp)
+
+        move $a0, $t0 # character is the first argument here
+        jal gfx_draw_char
+
+        # Restore arguments
+        lw $a0, 0($sp)
+        lw $a1, 4($sp)
+        lw $a2, 8($sp)
+        lw $a3, 12($sp)
+        lw $ra, 16($sp)
+        addiu $sp, $sp, 20
+
+        addiu $a0, $a0, 1 # advance to next character
+        addiu $a1, $a1, 8 # advance x by character width (16 pixels)          ###### spacing between chars #######
+
+        j str_loop
+
+    str_rtn:
+        jr $ra
+
+
+
+connections_draw_board:
+    addiu $sp, $sp, -40
+    sw $ra, 36($sp)
+    sw $s0, 32($sp)
+    sw $s1, 28($sp)
+    sw $s2, 24($sp)
+    sw $s3, 20($sp)
+    sw $s4, 16($sp)
+    sw $s5, 12($sp)
+    sw $s6, 8($sp)
+    sw $s7, 4($sp)
+
+    # During play, keep all 16 words in their original scattered positions.
+    # At game end, show the four answer groups as horizontal rows.
+
+    lw $t0, connections_game_state
+    beqz $t0, connections_draw_unsolved_start
+    li $s0, 0
+
+connections_draw_solved_rows:
+    lw $t0, connections_game_state
+    beqz $t0, connections_draw_use_solved_count
+
+    li $t0, CONNECTION_CATEGORY_COUNT
+    j connections_draw_check_row_limit
+
+connections_draw_use_solved_count:
+    lw $t0, connections_solved_count
+
+connections_draw_check_row_limit:
+    beq $s0, $t0, connections_draw_unsolved_start
+    la $t1, connections_solved_order
+    addu $t1, $t1, $s0
+    lbu $s1, 0($t1)              # category ID
+    li $s2, 2												############## row starting x ############
+    li $t0, 32 											############### vertical row spacing #############
+    mul $t0, $s0, $t0
+    addiu $s3, $t0, 36          # y position           ############ first row y ################
+
+    # Category color in $s4.
+    beq $s1, 0, connections_row_yellow
+    beq $s1, 1, connections_row_green
+    beq $s1, 2, connections_row_blue
+    li $s4, COLOR_CATEGORY_PURPLE
+    j connections_row_draw_background
+
+    connections_row_yellow:
+    li $s4, COLOR_CATEGORY_YELLOW
+    j connections_row_draw_background
+
+    connections_row_green:
+    li $s4, COLOR_CATEGORY_GREEN
+    j connections_row_draw_background
+
+    connections_row_blue:
+    li $s4, COLOR_CATEGORY_BLUE
+
+connections_row_draw_background:
+    move $a0, $s2
+    move $a1, $s3
+    li $a2, 252 										############## solved row width ####################
+    li $a3, 30 											############# solved row height ####################
+    addiu $sp, $sp, -20
+    sw $s4, 16($sp)
+    jal gfx_draw_rect
+    addiu $sp, $sp, 20
+
+sll $t0, $s1, 2
+la $t1, connections_game_category_names
+addu $t1, $t1, $t0
+lw $a0, 0($t1)
+
+connections_row_label_ready:
+    addiu $a1, $s2, 8
+    addiu $a2, $s3, 1
+    li $a3, COLOR_BLACK
+    jal gfx_draw_string
+
+    # Draw the four words in this category in a horizontal line.
+    li $s5, 0
+    li $s6, 0
+
+connections_draw_solved_words:
+    li $t0, CONNECTION_WORD_COUNT
+    beq $s6, $t0, connections_draw_solved_words_done
+    la $t1, connections_categories
+    addu $t1, $t1, $s6
+    lbu $t2, 0($t1)
+    bne $t2, $s1, connections_draw_solved_word_next
+    sll $t1, $s6, 2
+    la $t2, connections_words
+    addu $t2, $t2, $t1
+    lw $a0, 0($t2)
+    li $t3, 60 											############ spacing between words ##############
+    mul $t3, $s5, $t3
+    addiu $a1, $t3, 8								########### first word x offset #############
+    addiu $a2, $s3, 15 								########### word y offset ###########
+    li $a3, COLOR_BLACK
+    jal gfx_draw_string
+    addiu $s5, $s5, 1
+
+connections_draw_solved_word_next:
+    addiu $s6, $s6, 1
+    j connections_draw_solved_words
+
+connections_draw_solved_words_done:
+    addiu $s0, $s0, 1
+    j connections_draw_solved_rows
+
+connections_draw_unsolved_start:
+    lw $t0, connections_game_state
+    bnez $t0, connections_draw_board_done
+    # Draw all 16 words in the original fixed 4x4 scattered grid.
+    li $s0, 0                      # original word index
+    li $s1, 0                      # packed unsolved position
+
+connections_draw_unsolved_loop:
+    li $t0, CONNECTION_WORD_COUNT
+    beq $s0, $t0, connections_draw_board_done
+    # Original row/column from the fixed word index.
+    srl $s2, $s0, 2
+    andi $s3, $s0, 3
+    li $t1, 32										################# vertical row spacing ####################
+    mul $s4, $s2, $t1
+    addiu $s4, $s4, 40						############## board starting y ################
+    li $t1, 64											############ horizontal column spacing ############
+    mul $s5, $s3, $t1
+    addiu $s5, $s5, 2						########### board starting x ##############33
+
+#Monica N
+#All solved words will keep their original positions but changes to their correct category color
+    li $s6, COLOR_LIGHT_GRAY
+    li $s7, COLOR_WHITE
+    la $t1, connections_solved_flags
+    addu $t1, $t1, $s0
+    lbu $t2, 0($t1)
+    beqz $t2, connections_check_selected_tile
+    la $t1, connections_categories
+    addu $t1, $t1, $s0
+    lbu $t2, 0($t1)
+    beqz $t2, connections_solved_fruit_tile
+    li $t3, 1
+    beq $t2, $t3, connections_solved_planet_tile
+    li $t3, 2
+    beq $t2, $t3, connections_solved_language_tile
+    li $s7, COLOR_CATEGORY_PURPLE
+    j connections_check_selected_tile
+
+connections_solved_fruit_tile:
+    li $s7, COLOR_CATEGORY_YELLOW
+    j connections_check_selected_tile
+
+connections_solved_planet_tile:
+    li $s7, COLOR_CATEGORY_GREEN
+    j connections_check_selected_tile
+
+connections_solved_language_tile:
+    li $s7, COLOR_CATEGORY_BLUE
+
+connections_check_selected_tile:
+    la $t1, connections_selected_flags
+    addu $t1, $t1, $s0
+    lbu $t2, 0($t1)
+    beqz $t2, connections_draw_unsolved_cursor
+    li $s6, COLOR_SELECTED
+    li $s7, COLOR_SELECTED
+
+connections_draw_unsolved_cursor:
+    lw $t0, connections_cursor_row
+    bne $t0, $s2, connections_draw_unsolved_rects
+    lw $t0, connections_cursor_col
+    bne $t0, $s3, connections_draw_unsolved_rects
+    li $s6, COLOR_BLACK
+
+connections_draw_unsolved_rects:
+    move $a0, $s5
+    move $a1, $s4
+    li $a2, 60 								################ outer tile width ####################
+    li $a3, 28 								################## outer tile height ###############
+    addiu $sp, $sp, -20
+    sw $s6, 16($sp)
+    jal gfx_draw_rect
+    addiu $sp, $sp, 20
+    addiu $a0, $s5, 2
+    addiu $a1, $s4, 2
+    li $a2, 56 								############### inner tile height ###################
+    li $a3, 24 								############## inner tile width ##################
+    addiu $sp, $sp, -20
+    sw $s7, 16($sp)
+    jal gfx_draw_rect
+    addiu $sp, $sp, 20
+
+    # Fetch and center the word in its tile.
+    sll $t0, $s0, 2
+    la $t1, connections_words
+    addu $t1, $t1, $t0
+    lw $s6, 0($t1)
+    move $t0, $s6
+    li $t1, 0
+
+connections_draw_unsolved_count_chars:
+    lbu $t2, 0($t0)
+    beqz $t2, connections_draw_unsolved_word_ready
+    addiu $t1, $t1, 1
+    addiu $t0, $t0, 1
+    j connections_draw_unsolved_count_chars
+
+connections_draw_unsolved_word_ready:
+    sll $t1, $t1, 3
+    li $t2, 60 										############### word centering tile width ###############
+    subu $t2, $t2, $t1
+    srl $t2, $t2, 1
+    addu $a1, $s5, $t2
+    addiu $a2, $s4, 9 							########### word y position ############
+    move $a0, $s6
+    li $a3, COLOR_BLACK
+    jal gfx_draw_string
+
+connections_draw_unsolved_next:
+    addiu $s0, $s0, 1
+    j connections_draw_unsolved_loop
+
+connections_draw_board_done:
+    lw $s7, 4($sp)
+    lw $s6, 8($sp)
+    lw $s5, 12($sp)
+    lw $s4, 16($sp)
+    lw $s3, 20($sp)
+    lw $s2, 24($sp)
+    lw $s1, 28($sp)
+    lw $s0, 32($sp)
+    lw $ra, 36($sp)
+    addiu $sp, $sp, 40
+    jr $ra
+
+# MARK: libc shims
+
+memcpy:
+    move $v0, $a0 # return the desination pointer
+    beqz $a2, memcpy_rtn # nothing to copy if count == 0
+
+    # Check if we can do word-aligned copies.
+    # dest and src must be 4-byte aligned, so they must both have their lowest 2 bits cleared
+    or $t0, $a0, $a1 # temp = dest | src
+    andi $t0, $t0, 3 # temp & 0b11
+    bnez $t0, memcpy_byte # not aligned to a word boundary, so do a byte copy
+
+    # if size < 4, we do a byte copy
+    slti $t0, $a2, 4
+    bnez $t0, memcpy_byte
+
+    # Copy 4 bytes at a time
+    memcpy_word:
+        lw $t1, 0($a1) # src <- $t1
+        sw $t1, 0($a0) # $t1 -> dest
+        addiu $a0, $a0, 4 # dest++
+        addiu $a1, $a1, 4 # src++
+        addiu $a2, $a2, -4 # count--
+
+        slti $t0, $a2, 4
+        beqz $t0, memcpy_word
+
+    # Copy remaining bytes one at a time
+    memcpy_byte:
+        beqz $a2, memcpy_rtn
+
+        lb $t1, 0($a1) # src <- $t1
+        sb $t1, 0($a0) # $t1 -> dest
+        addiu $a0, $a0, 1 # dest++
+        addiu $a1, $a1, 1 # src++
+        addiu $a2, $a2, -1 # count--
+
+        j memcpy_byte
+
+    memcpy_rtn:
+        jr $ra
+
