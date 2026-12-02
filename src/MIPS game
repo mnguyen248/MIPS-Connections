@@ -43,7 +43,6 @@
 .eqv WORDS_PER_CATEGORY 4
 .eqv MAX_MISTAKES 4
 
-# MARK: Data
 .data
 framebuffer: .space FRAMEBUFFER_SIZE
 
@@ -584,7 +583,6 @@ str_connections_mistakes: .asciiz "MISTAKES:"
 str_connections_solved: .asciiz "GROUPS SOLVED:"
 str_connections_win: .asciiz "YOU WIN! PRESS R TO PLAY AGAIN"
 str_connections_lose: .asciiz "GAME OVER - PRESS R TO TRY AGAIN"
-str_connections_need_four: .asciiz "SELECT FOUR WORDS"
 str_connections_correct: .asciiz "GROUP FOUND!"
 str_connections_wrong: .asciiz "NOT A MATCH"
 
@@ -1529,6 +1527,12 @@ gfx_draw_string:
 
 
 
+# CONNECTIONS BOARD DRAWING
+# Draws the 16 word tiles in a 4x4 grid.
+# Tile layout: 116x60 pixels, 4-pixel horizontal and 8-pixel vertical gaps.
+# The routine reads the word, selected flag, solved flag, and category arrays
+
+
 connections_draw_board:
     addiu $sp, $sp, -40
     sw $ra, 36($sp)
@@ -1575,15 +1579,15 @@ connections_draw_check_row_limit:
     li $s4, COLOR_CATEGORY_PURPLE
     j connections_row_draw_background
 
-    connections_row_yellow:
+connections_row_yellow:
     li $s4, COLOR_CATEGORY_YELLOW
     j connections_row_draw_background
 
-    connections_row_green:
+connections_row_green:
     li $s4, COLOR_CATEGORY_GREEN
     j connections_row_draw_background
 
-    connections_row_blue:
+connections_row_blue:
     li $s4, COLOR_CATEGORY_BLUE
 
 connections_row_draw_background:
@@ -1669,23 +1673,23 @@ connections_draw_unsolved_loop:
     la $t1, connections_categories
     addu $t1, $t1, $s0
     lbu $t2, 0($t1)
-    beqz $t2, connections_solved_fruit_tile
+    beqz $t2, connections_solved_yellow
     li $t3, 1
-    beq $t2, $t3, connections_solved_planet_tile
+    beq $t2, $t3, connections_solved_green
     li $t3, 2
-    beq $t2, $t3, connections_solved_language_tile
+    beq $t2, $t3, connections_solved_blue
     li $s7, COLOR_CATEGORY_PURPLE
     j connections_check_selected_tile
 
-connections_solved_fruit_tile:
+connections_solved_yellow:
     li $s7, COLOR_CATEGORY_YELLOW
     j connections_check_selected_tile
 
-connections_solved_planet_tile:
+connections_solved_green:
     li $s7, COLOR_CATEGORY_GREEN
     j connections_check_selected_tile
 
-connections_solved_language_tile:
+connections_solved_blue:
     li $s7, COLOR_CATEGORY_BLUE
 
 connections_check_selected_tile:
@@ -1763,46 +1767,3 @@ connections_draw_board_done:
     lw $ra, 36($sp)
     addiu $sp, $sp, 40
     jr $ra
-
-# MARK: libc shims
-
-memcpy:
-    move $v0, $a0 # return the desination pointer
-    beqz $a2, memcpy_rtn # nothing to copy if count == 0
-
-    # Check if we can do word-aligned copies.
-    # dest and src must be 4-byte aligned, so they must both have their lowest 2 bits cleared
-    or $t0, $a0, $a1 # temp = dest | src
-    andi $t0, $t0, 3 # temp & 0b11
-    bnez $t0, memcpy_byte # not aligned to a word boundary, so do a byte copy
-
-    # if size < 4, we do a byte copy
-    slti $t0, $a2, 4
-    bnez $t0, memcpy_byte
-
-    # Copy 4 bytes at a time
-    memcpy_word:
-        lw $t1, 0($a1) # src <- $t1
-        sw $t1, 0($a0) # $t1 -> dest
-        addiu $a0, $a0, 4 # dest++
-        addiu $a1, $a1, 4 # src++
-        addiu $a2, $a2, -4 # count--
-
-        slti $t0, $a2, 4
-        beqz $t0, memcpy_word
-
-    # Copy remaining bytes one at a time
-    memcpy_byte:
-        beqz $a2, memcpy_rtn
-
-        lb $t1, 0($a1) # src <- $t1
-        sb $t1, 0($a0) # $t1 -> dest
-        addiu $a0, $a0, 1 # dest++
-        addiu $a1, $a1, 1 # src++
-        addiu $a2, $a2, -1 # count--
-
-        j memcpy_byte
-
-    memcpy_rtn:
-        jr $ra
-
